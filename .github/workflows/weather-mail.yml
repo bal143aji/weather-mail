@@ -1,0 +1,37 @@
+name: Weather and news mail
+
+on:
+  schedule:
+    # Starts 23 minutes early; the script waits for the exact time
+    - cron: "7 6 * * *"      # for 06:30
+      timezone: "Asia/Kolkata"
+    - cron: "7 17 * * *"     # for 17:30
+      timezone: "Asia/Kolkata"
+  workflow_dispatch:
+    inputs:
+      send_at:
+        description: "HH:MM (India time). Leave empty to send now."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python weather_agent.py
+        env:
+          SEND_AT: ${{ github.event.schedule == '7 6 * * *' && '06:30' || github.event.schedule == '7 17 * * *' && '17:30' || inputs.send_at }}
+          GNEWS_API_KEY: ${{ secrets.GNEWS_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECEIVER_EMAIL: ${{ secrets.RECEIVER_EMAIL }}
